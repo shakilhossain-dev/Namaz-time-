@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>জাপানের নামাজের সময়সূচি</title>
+<meta name="description" content="জাপানের যেকোনো শহরের ৫ ওয়াক্ত নামাজের সময়, মাসিক সময়সূচি ও কিবলার দিক।">
+<meta name="theme-color" content="#0A6B57">
+<meta name="apple-mobile-web-app-title" content="নামাজের সময়">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A6B57'/%3E%3Ccircle cx='30' cy='33' r='18' fill='%23fff'/%3E%3Ccircle cx='38' cy='27' r='15' fill='%230A6B57'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Tiro+Bangla&display=swap">
+<style>
+/* Layout: a mosque noticeboard. Today's six times sit beside the qibla dial, the month's grid runs below, settings live in one bar. */
+:root {
+  --bg: #F1F4F6;
+  --surface: #FFFFFF;
+  --ink: #16203A;
+  --muted: #586378;
+  --line: #DCE2E9;
+  --accent: #0A6B57;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #DFF0EA;
+  --fri: #FBF3E0;
+  --fri-ink: #855600;
+  --err: #B3261E;
+  --f-display: "Tiro Bangla", "Noto Serif Bengali", "Kohinoor Bangla", serif;
+  --f-body: "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1120; --surface: #141B2D; --ink: #E6E9F1; --muted: #9BA4B8; --line: #263049;
+    --accent: #45C8A1; --accent-ink: #052A20; --accent-soft: #12362E;
+    --fri: #29230F; --fri-ink: #E8C36E; --err: #F2B8B5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1120; --surface: #141B2D; --ink: #E6E9F1; --muted: #9BA4B8; --line: #263049;
+  --accent: #45C8A1; --accent-ink: #052A20; --accent-soft: #12362E;
+  --fri: #29230F; --fri-ink: #E8C36E; --err: #F2B8B5;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+
+/* Header */
+.top { padding-block: 32px 8px; }
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: .8rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 600;
+}
+h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 4.6vw, 2.7rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.dates { margin: 8px 0 0; color: var(--muted); font-size: 1.02rem; }
+
+main { display: grid; gap: 20px; padding-block: 20px 48px; }
+
+/* Settings bar */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-size: .82rem; color: var(--muted); font-weight: 500; }
+select, input[type="number"], input[type="date"] {
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+select:focus-visible, input:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.custom {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.custom .hint { margin: 0; font-size: .85rem; color: var(--muted); grid-column: 1 / -1; }
+.custom .error { margin: 0; font-size: .88rem; color: var(--err); grid-column: 1 / -1; }
+
+/* Today + qibla */
+.upper {
+  display: grid;
+  grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+.today-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 16px 18px 12px;
+}
+.today-head h2, .month-head h2, .qibla h2, .notes h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+}
+.next-line {
+  margin: 0;
+  font-size: .95rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 14px 14px;
+  overflow: hidden;
+}
+.tile {
+  background: var(--surface);
+  padding: 14px 18px 16px;
+  display: grid;
+  gap: 2px;
+  position: relative;
+}
+.tile .label { font-family: var(--f-display); font-size: 1.15rem; }
+.tile .time { font-family: var(--f-num); font-variant-numeric: tabular-nums; font-size: 2rem; font-weight: 600; line-height: 1.2; }
+.tile .sub { font-size: .85rem; color: var(--muted); }
+.tile.is-sun .time { font-size: 1.6rem; color: var(--muted); font-weight: 500; }
+.tile.is-next { background: var(--accent-soft); box-shadow: inset 0 3px 0 var(--accent); }
+.badge {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.badge.now { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+.qibla { padding: 16px 18px 18px; display: grid; gap: 10px; justify-items: center; text-align: center; }
+.qibla h2 { justify-self: start; }
+.qibla svg { width: 100%; max-width: 190px; height: auto; }
+.qibla .deg { font-family: var(--f-num); font-size: 1.7rem; font-weight: 600; margin: 0; }
+.qibla p { margin: 0; font-size: .92rem; color: var(--muted); max-width: 32ch; }
+.qibla p strong { color: var(--ink); font-weight: 600; }
+
+/* Month table */
+.month { padding: 16px 0 6px; }
+.month-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px 12px;
+}
+.month-head .sub { margin: 2px 0 0; font-size: .9rem; color: var(--muted); }
+.nav { display: flex; gap: 8px; }
+.nav button {
+  font: inherit;
+  font-size: .92rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.nav button:hover { border-color: var(--accent); color: var(--accent); }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { padding: 8px 12px; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); }
+th {
+  font-weight: 600;
+  font-size: .82rem;
+  color: var(--muted);
+  border-top: none;
+  border-bottom: 1px solid var(--line);
+  padding-top: 4px;
+}
+th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
+td.t { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+td.t.sun { color: var(--muted); }
+td.wd .ja { color: var(--muted); font-size: .85em; margin-left: 4px; }
+td.hj { color: var(--muted); font-size: .9rem; }
+tr.fri td { background: var(--fri); }
+tr.fri td.wd { color: var(--fri-ink); font-weight: 600; }
+.tag {
+  display: inline-block;
+  margin-right: 6px;
+  font-family: var(--f-body);
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--fri-ink);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 6px;
+  vertical-align: 1px;
+}
+tr.is-today td { background: var(--accent-soft); font-weight: 600; }
+tr.is-today td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+.table-note { margin: 0; padding: 10px 18px 8px; font-size: .85rem; color: var(--muted); }
+
+/* Notes */
+.notes { padding: 18px; display: grid; gap: 12px; }
+.notes ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width: 75ch; }
+.notes li { color: var(--ink); }
+.notes li span { color: var(--muted); }
+.notes a { color: var(--accent); }
+
+footer { padding-block: 0 32px; color: var(--muted); font-size: .85rem; }
+
+@media (max-width: 780px) {
+  .upper { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile .time { font-size: 1.7rem; }
+  .tile { padding: 12px 14px 14px; }
+}
+/* Date picker */
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pick label { font-size: .82rem; color: var(--muted); font-weight: 500; }
+.pick input { width: auto; padding: 6px 10px; }
+.pick button {
+  font: inherit;
+  font-size: .9rem;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 0;
+  border-radius: 10px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.today-head .next-line { flex-basis: 100%; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--accent-soft); }
+tr.is-sel td { background: var(--accent-soft); font-weight: 600; }
+tr.is-sel td:first-child { box-shadow: inset 4px 0 0 var(--fri-ink); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">日本 · Japan · জাপান</p>
+    <h1>জাপানের নামাজের সময়সূচি</h1>
+    <p class="dates"><span id="gdate">—</span> · <span id="hdate"></span></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls" aria-label="সেটিং">
+    <div class="field">
+      <label for="city">শহর</label>
+      <select id="city"></select>
+    </div>
+    <div class="field">
+      <label for="method">হিসাবের পদ্ধতি</label>
+      <select id="method">
+        <option value="camii">টোকিও জামে মসজিদ (Tokyo Camii)</option>
+        <option value="karachi">করাচি পদ্ধতি (বাংলাদেশে প্রচলিত)</option>
+        <option value="mwl">মুসলিম ওয়ার্ল্ড লীগ</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="asr">আসরের সময় (মাযহাব)</label>
+      <select id="asr">
+        <option value="hanafi">হানাফী (ছায়া দ্বিগুণ হলে)</option>
+        <option value="standard">শাফেয়ী, মালেকী, হাম্বলী (ছায়া সমান হলে)</option>
+      </select>
+    </div>
+    <div class="custom" id="customBox" hidden>
+      <div class="field">
+        <label for="lat">অক্ষাংশ (Latitude)</label>
+        <input id="lat" type="number" step="0.0001" inputmode="decimal" value="35.6895">
+      </div>
+      <div class="field">
+        <label for="lng">দ্রাঘিমাংশ (Longitude)</label>
+        <input id="lng" type="number" step="0.0001" inputmode="decimal" value="139.6917">
+      </div>
+      <p class="hint">Google Maps-এ নিজের বাসার ওপর আঙুল চেপে ধরে রাখলে ওপরে দুটি সংখ্যা দেখায়, যেমন 35.6895, 139.6917। প্রথমটি অক্ষাংশ, দ্বিতীয়টি দ্রাঘিমাংশ।</p>
+      <p class="error" id="customErr" hidden>জাপানের ভেতরের একটি অবস্থান দিন: অক্ষাংশ ২৪ থেকে ৪৬, দ্রাঘিমাংশ ১২২ থেকে ১৫৪-এর মধ্যে।</p>
+    </div>
+  </section>
+
+  <div class="upper">
+    <section class="card today" aria-labelledby="todayTitle">
+      <div class="today-head">
+        <h2 id="todayTitle">আজ</h2>
+        <div class="pick">
+          <label for="pick">তারিখ বাছুন</label>
+          <input id="pick" type="date" min="1950-01-01" max="2100-12-31">
+          <button type="button" id="backToday" hidden>আজকের দিন</button>
+        </div>
+        <p class="next-line" id="nextLine" aria-live="polite"></p>
+      </div>
+      <ol class="tiles" id="tiles"></ol>
+    </section>
+
+    <section class="card qibla" aria-labelledby="qiblaTitle">
+      <h2 id="qiblaTitle">কিবলার দিক</h2>
+      <svg viewBox="0 0 200 200" role="img" aria-labelledby="qiblaDesc">
+        <desc id="qiblaDesc">কম্পাস, কাঁটা কিবলার দিক দেখাচ্ছে</desc>
+        <circle cx="100" cy="100" r="86" fill="var(--bg)" stroke="var(--line)" stroke-width="2"></circle>
+        <g id="ticks"></g>
+        <text x="100" y="34" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)" font-family="var(--f-body)">উ</text>
+        <text x="171" y="105" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="var(--f-body)">পূ</text>
+        <text x="100" y="176" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="var(--f-body)">দ</text>
+        <text x="29" y="105" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="var(--f-body)">প</text>
+        <g id="needle">
+          <line x1="100" y1="100" x2="100" y2="30" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"></line>
+          <rect x="92" y="18" width="16" height="16" rx="2" fill="var(--ink)" stroke="var(--fri-ink)" stroke-width="2"></rect>
+        </g>
+        <circle cx="100" cy="100" r="6" fill="var(--accent)"></circle>
+      </svg>
+      <p class="deg" id="qiblaDeg">—</p>
+      <p id="qiblaText"></p>
+    </section>
+  </div>
+
+  <section class="card month" aria-labelledby="monthTitle">
+    <div class="month-head">
+      <div>
+        <h2 id="monthTitle">—</h2>
+        <p class="sub" id="monthSub"></p>
+      </div>
+      <div class="nav">
+        <button type="button" id="prevM" aria-label="আগের মাস">‹ আগের মাস</button>
+        <button type="button" id="nextM" aria-label="পরের মাস">পরের মাস ›</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">তারিখ</th>
+            <th scope="col">বার</th>
+            <th scope="col">হিজরি</th>
+            <th scope="col">ফজর</th>
+            <th scope="col">সূর্যোদয়</th>
+            <th scope="col">যোহর</th>
+            <th scope="col" id="asrHead">আসর</th>
+            <th scope="col">মাগরিব</th>
+            <th scope="col">এশা</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="table-note">সব সময় জাপানের সময় (JST) অনুযায়ী, ২৪ ঘণ্টার ঘড়িতে। প্রতিটি সময় ওই ওয়াক্ত <strong>শুরুর</strong> সময়। সূর্যোদয় হলো ফজরের শেষ সময়। যেকোনো তারিখের সারিতে চাপ দিলে সেই দিনের সময় ওপরে বড় করে দেখাবে।</p>
+  </section>
+
+  <section class="card notes" aria-labelledby="notesTitle">
+    <h2 id="notesTitle">জেনে রাখুন</h2>
+    <ul>
+      <li>জাপানের সব জায়গায় ঘড়ির সময় এক (JST), কিন্তু সূর্য ওঠা-ডোবা এক নয়। সাপোরো আর ওকিনাওয়ার মধ্যে নামাজের সময়ে প্রায় এক ঘণ্টা পর্যন্ত পার্থক্য হয়। <span>তাই নিজের সবচেয়ে কাছের শহর বেছে নিন, অথবা “নিজের অবস্থান” দিয়ে বাসার অক্ষাংশ-দ্রাঘিমাংশ বসান।</span></li>
+      <li><strong>টোকিও জামে মসজিদ পদ্ধতি:</strong> ফজর ১৮°, এশা ১৭°, সঙ্গে তুরস্কের দিয়ানেতের সতর্কতামূলক কয়েক মিনিট (সূর্যোদয় ৭ মিনিট আগে, যোহর ৫, আসর ৪, মাগরিব ৭ মিনিট পরে)। <span>টোকিও জামে মসজিদের প্রকাশিত নভেম্বর ২০২৬ সময়সূচির সাথে মিলিয়ে দেখা হয়েছে, শাফেয়ী আসর সেটিংয়ে প্রতিটি সময় ১ মিনিটের মধ্যে মেলে।</span></li>
+      <li><strong>করাচি পদ্ধতি:</strong> ফজর ১৮°, এশা ১৮°। <span>বাংলাদেশ ও পাকিস্তানের বেশিরভাগ অ্যাপ ও ক্যালেন্ডার এটি ব্যবহার করে। এতে এশা কয়েক মিনিট দেরিতে আসে।</span></li>
+      <li><strong>আসর:</strong> হানাফী মাযহাবে আসর শুরু হয় যখন কোনো জিনিসের ছায়া তার দৈর্ঘ্যের দ্বিগুণ হয়, অন্য মাযহাবে ছায়া সমান হলেই। <span>টোকিও জামে মসজিদের ছাপানো সময়সূচিতে আগের (ছায়া সমান) সময়টি দেওয়া থাকে।</span></li>
+      <li>মসজিদের জামাতের সময় মসজিদ নিজে ঠিক করে, তাই তা এখানকার ওয়াক্ত শুরুর সময় থেকে আলাদা হতে পারে। <span>জুমার সময় নিজের এলাকার মসজিদ থেকে জেনে নিন।</span></li>
+      <li>হিজরি তারিখ উম্মুল কুরা ক্যালেন্ডার থেকে নেওয়া। <span>চাঁদ দেখার ঘোষণার সাথে এক দিন আগে-পরে হতে পারে।</span></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    সূর্যের অবস্থান থেকে প্রতিদিনের সময় এই পেজেই হিসাব করা হয়, তাই যেকোনো মাস ও বছরের জন্য কাজ করে। মিলিয়ে দেখার উৎস: <a href="https://tokyocamii.org/monthly-prayer-time-tokyo-jp" style="color: var(--accent)">Tokyo Camii মাসিক নামাজের সময়</a>।
+  </div>
+</footer>
+
+<script id="pt-core">
+const PT = (() => {
+  const d2r = Math.PI / 180, r2d = 180 / Math.PI;
+  const sin = d => Math.sin(d * d2r), cos = d => Math.cos(d * d2r), tan = d => Math.tan(d * d2r);
+  const asin = x => r2d * Math.asin(x), acos = x => r2d * Math.acos(Math.max(-1, Math.min(1, x)));
+  const atan2 = (y, x) => r2d * Math.atan2(y, x), acot = x => r2d * Math.atan(1 / x);
+  const fixA = a => a - 360 * Math.floor(a / 360), fixH = a => a - 24 * Math.floor(a / 24);
+  function julian(y, m, d) {
+    if (m <= 2) { y -= 1; m += 12; }
+    const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+  }
+  function sunPos(jd) {
+    const D = jd - 2451545.0;
+    const g = fixA(357.529 + 0.98560028 * D), q = fixA(280.459 + 0.98564736 * D);
+    const L = fixA(q + 1.915 * sin(g) + 0.020 * sin(2 * g));
+    const e = 23.439 - 0.00000036 * D;
+    const RA = atan2(cos(e) * sin(L), cos(L)) / 15;
+    return { decl: asin(sin(e) * sin(L)), eqt: q / 15 - fixH(RA) };
+  }
+  // Minutes after local midnight in JST (UTC+9), not yet rounded.
+  function times(y, m, d, lat, lng, cfg) {
+    const tz = 9;
+    const jd = julian(y, m, d) - lng / (15 * 24);
+    const mid = t => fixH(12 - sunPos(jd + t / 24).eqt);
+    const angT = (ang, t, ccw) => {
+      const dec = sunPos(jd + t / 24).decl;
+      const T = acos((-sin(ang) - sin(dec) * sin(lat)) / (cos(dec) * cos(lat))) / 15;
+      return mid(t) + (ccw ? -T : T);
+    };
+    const asrT = (f, t) => {
+      const dec = sunPos(jd + t / 24).decl;
+      return angT(-acot(f + tan(Math.abs(lat - dec))), t, false);
+    };
+    let t = { fajr: 5, sunrise: 6, dhuhr: 12, asr1: 13, asr2: 13, maghrib: 18, isha: 18 };
+    for (let i = 0; i < 3; i++) {
+      t = {
+        fajr: angT(cfg.fajr, t.fajr, true),
+        sunrise: angT(0.833, t.sunrise, true),
+        dhuhr: mid(t.dhuhr),
+        asr1: asrT(1, t.asr1),
+        asr2: asrT(2, t.asr2),
+        maghrib: angT(0.833, t.maghrib, false),
+        isha: angT(cfg.isha, t.isha, false),
+      };
+    }
+    const off = cfg.offsets || {};
+    const out = {};
+    for (const k in t) {
+      const base = k.startsWith('asr') ? 'asr' : k;
+      out[k] = (t[k] + tz - lng / 15) * 60 + (off[base] || 0);
+    }
+    return out;
+  }
+  function qibla(lat, lng) {
+    const kLat = 21.4225, kLng = 39.8262;
+    return fixA(atan2(sin(kLng - lng), cos(lat) * tan(kLat) - sin(lat) * cos(kLng - lng)));
+  }
+  const METHODS = {
+    camii: { fajr: 18, isha: 17, offsets: { sunrise: -7, dhuhr: 5, asr: 4, maghrib: 7 } },
+    karachi: { fajr: 18, isha: 18, offsets: {} },
+    mwl: { fajr: 18, isha: 17, offsets: {} },
+  };
+  // Rounded whole minutes. Prayer starts round up, sunrise to nearest.
+  function day(y, m, d, lat, lng, method, asr) {
+    const t = times(y, m, d, lat, lng, METHODS[method]);
+    return {
+      fajr: Math.ceil(t.fajr),
+      sunrise: Math.round(t.sunrise),
+      dhuhr: Math.ceil(t.dhuhr),
+      asr: Math.ceil(asr === 'hanafi' ? t.asr2 : t.asr1),
+      maghrib: Math.ceil(t.maghrib),
+      isha: Math.ceil(t.isha),
+    };
+  }
+  return { times, qibla, day, METHODS };
+})();
+if (typeof module !== 'undefined') module.exports = PT;
+</script>
+
+<script>
+(() => {
+  const CITIES = [
+    { id: 'sapporo', bn: 'সাপোরো', ja: '札幌', lat: 43.0618, lng: 141.3545 },
+    { id: 'sendai', bn: 'সেনদাই', ja: '仙台', lat: 38.2682, lng: 140.8694 },
+    { id: 'niigata', bn: 'নিইগাতা', ja: '新潟', lat: 37.9161, lng: 139.0364 },
+    { id: 'tsukuba', bn: 'সুকুবা (ইবারাকি)', ja: 'つくば', lat: 36.0835, lng: 140.0764 },
+    { id: 'isesaki', bn: 'ইসেসাকি (গুনমা)', ja: '伊勢崎', lat: 36.3114, lng: 139.1968 },
+    { id: 'saitama', bn: 'সাইতামা', ja: 'さいたま', lat: 35.8617, lng: 139.6455 },
+    { id: 'tokyo', bn: 'টোকিও', ja: '東京', lat: 35.6895, lng: 139.6917 },
+    { id: 'chiba', bn: 'চিবা', ja: '千葉', lat: 35.6073, lng: 140.1063 },
+    { id: 'yokohama', bn: 'ইয়োকোহামা', ja: '横浜', lat: 35.4437, lng: 139.6380 },
+    { id: 'shizuoka', bn: 'শিজুওকা', ja: '静岡', lat: 34.9756, lng: 138.3828 },
+    { id: 'hamamatsu', bn: 'হামামাতসু', ja: '浜松', lat: 34.7108, lng: 137.7261 },
+    { id: 'nagoya', bn: 'নাগোয়া', ja: '名古屋', lat: 35.1815, lng: 136.9066 },
+    { id: 'kanazawa', bn: 'কানাজাওয়া', ja: '金沢', lat: 36.5613, lng: 136.6562 },
+    { id: 'kyoto', bn: 'কিয়োটো', ja: '京都', lat: 35.0116, lng: 135.7681 },
+    { id: 'osaka', bn: 'ওসাকা', ja: '大阪', lat: 34.6937, lng: 135.5023 },
+    { id: 'kobe', bn: 'কোবে', ja: '神戸', lat: 34.6901, lng: 135.1955 },
+    { id: 'okayama', bn: 'ওকায়ামা', ja: '岡山', lat: 34.6551, lng: 133.9195 },
+    { id: 'hiroshima', bn: 'হিরোশিমা', ja: '広島', lat: 34.3853, lng: 132.4553 },
+    { id: 'matsuyama', bn: 'মাতসুয়ামা', ja: '松山', lat: 33.8392, lng: 132.7657 },
+    { id: 'fukuoka', bn: 'ফুকুওকা', ja: '福岡', lat: 33.5904, lng: 130.4017 },
+    { id: 'kumamoto', bn: 'কুমামোতো', ja: '熊本', lat: 32.8031, lng: 130.7079 },
+    { id: 'kagoshima', bn: 'কাগোশিমা', ja: '鹿児島', lat: 31.5966, lng: 130.5571 },
+    { id: 'naha', bn: 'নাহা (ওকিনাওয়া)', ja: '那覇', lat: 26.2124, lng: 127.6809 },
+  ];
+  const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  const BN_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+  const BN_DAYS_SHORT = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+  const JA_DAYS = ['日', '月', '火', '水', '木', '金', '土'];
+  const DIRS = ['উত্তর', 'উত্তর-উত্তরপূর্ব', 'উত্তরপূর্ব', 'পূর্ব-উত্তরপূর্ব', 'পূর্ব', 'পূর্ব-দক্ষিণপূর্ব', 'দক্ষিণপূর্ব', 'দক্ষিণ-দক্ষিণপূর্ব', 'দক্ষিণ', 'দক্ষিণ-দক্ষিণপশ্চিম', 'দক্ষিণপশ্চিম', 'পশ্চিম-দক্ষিণপশ্চিম', 'পশ্চিম', 'পশ্চিম-উত্তরপশ্চিম', 'উত্তরপশ্চিম', 'উত্তর-উত্তরপশ্চিম'];
+  const NAMES = { fajr: 'ফজর', sunrise: 'সূর্যোদয়', dhuhr: 'যোহর', asr: 'আসর', maghrib: 'মাগরিব', isha: 'এশা' };
+  const NAMES_GEN = { fajr: 'ফজরের', dhuhr: 'যোহরের', asr: 'আসরের', maghrib: 'মাগরিবের', isha: 'এশার' };
+
+  const $ = id => document.getElementById(id);
+  const bn = s => String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const pad = n => String(n).padStart(2, '0');
+  const hm = mins => { const m = ((mins % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+
+  const store = {
+    get(k) { try { return localStorage.getItem('jpnamaz:' + k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem('jpnamaz:' + k, v); } catch (e) { /* storage unavailable */ } },
+  };
+
+  // Current date and minutes in Japan, whatever the device's own time zone.
+  function nowJST() {
+    const d = new Date(Date.now() + 9 * 3600e3);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), wd: d.getUTCDay(), mins: d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60 };
+  }
+  const weekday = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const addDays = (y, m, d, n) => { const t = new Date(Date.UTC(y, m - 1, d + n)); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; };
+
+  let hijriFmt = null;
+  try {
+    hijriFmt = new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Tokyo' });
+  } catch (e) { hijriFmt = null; }
+  function hijri(y, m, d) {
+    if (!hijriFmt) return null;
+    try {
+      const parts = hijriFmt.formatToParts(new Date(Date.UTC(y, m - 1, d, 3)));
+      const get = t => (parts.find(p => p.type === t) || {}).value || '';
+      const day = get('day'), month = get('month'), year = get('year');
+      if (!day || !month) return null;
+      return { day, month, year };
+    } catch (e) { return null; }
+  }
+
+  // State
+  const state = {
+    city: store.get('city') || 'tokyo',
+    method: store.get('method') || 'camii',
+    asr: store.get('asr') || 'hanafi',
+    lat: parseFloat(store.get('lat')) || 35.6895,
+    lng: parseFloat(store.get('lng')) || 139.6917,
+  };
+  if (!PT.METHODS[state.method]) state.method = 'camii';
+  if (state.asr !== 'hanafi' && state.asr !== 'standard') state.asr = 'hanafi';
+  if (state.city !== 'custom' && !CITIES.some(c => c.id === state.city)) state.city = 'tokyo';
+
+  const today0 = nowJST();
+  let sel = null; // chosen date {y, m, d}; null means today
+  // Late in the month the coming month is the useful one.
+  let view = today0.d >= 25 ? addDays(today0.y, today0.m, 1, 31) : { y: today0.y, m: today0.m };
+  view = { y: view.y, m: view.m };
+
+  function location() {
+    if (state.city === 'custom') return { name: 'নিজের অবস্থান', lat: state.lat, lng: state.lng };
+    const c = CITIES.find(x => x.id === state.city);
+    return { name: c.bn, ja: c.ja, lat: c.lat, lng: c.lng };
+  }
+  const dayTimes = (y, m, d) => { const L = location(); return PT.day(y, m, d, L.lat, L.lng, state.method, state.asr); };
+
+  // Controls
+  const citySel = $('city');
+  citySel.innerHTML = CITIES.map(c => `<option value="${c.id}">${c.bn} · ${c.ja}</option>`).join('') + '<option value="custom">নিজের অবস্থান (অক্ষাংশ/দ্রাঘিমাংশ দিন)</option>';
+  citySel.value = state.city;
+  $('method').value = state.method;
+  $('asr').value = state.asr;
+  $('lat').value = state.lat;
+  $('lng').value = state.lng;
+  $('customBox').hidden = state.city !== 'custom';
+
+  citySel.addEventListener('change', () => { state.city = citySel.value; store.set('city', state.city); $('customBox').hidden = state.city !== 'custom'; renderAll(); });
+  $('method').addEventListener('change', e => { state.method = e.target.value; store.set('method', state.method); renderAll(); });
+  $('asr').addEventListener('change', e => { state.asr = e.target.value; store.set('asr', state.asr); renderAll(); });
+  function readCustom() {
+    const la = parseFloat($('lat').value), lo = parseFloat($('lng').value);
+    const ok = la >= 24 && la <= 46 && lo >= 122 && lo <= 154;
+    $('customErr').hidden = ok;
+    if (!ok) return;
+    state.lat = la; state.lng = lo;
+    store.set('lat', la); store.set('lng', lo);
+    renderAll();
+  }
+  $('lat').addEventListener('input', readCustom);
+  $('lng').addEventListener('input', readCustom);
+  $('prevM').addEventListener('click', () => { view = view.m === 1 ? { y: view.y - 1, m: 12 } : { y: view.y, m: view.m - 1 }; renderMonth(); });
+  $('nextM').addEventListener('click', () => { view = view.m === 12 ? { y: view.y + 1, m: 1 } : { y: view.y, m: view.m + 1 }; renderMonth(); });
+  function selectDate(y, m, d, scroll) {
+    sel = { y, m, d };
+    view = { y, m };
+    renderAll();
+    if (scroll) {
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.querySelector('.today').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+  $('pick').addEventListener('change', e => {
+    const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value);
+    if (mt) selectDate(+mt[1], +mt[2], +mt[3], false);
+  });
+  $('backToday').addEventListener('click', () => { const n = nowJST(); sel = null; view = { y: n.y, m: n.m }; renderAll(); });
+  $('rows').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-d]');
+    if (tr) selectDate(view.y, view.m, +tr.dataset.d, true);
+  });
+
+  // Compass ticks
+  (() => {
+    let s = '';
+    for (let a = 0; a < 360; a += 15) {
+      const major = a % 90 === 0, r1 = major ? 72 : 77, r2 = 84;
+      const rad = (a - 90) * Math.PI / 180;
+      s += `<line x1="${(100 + r1 * Math.cos(rad)).toFixed(1)}" y1="${(100 + r1 * Math.sin(rad)).toFixed(1)}" x2="${(100 + r2 * Math.cos(rad)).toFixed(1)}" y2="${(100 + r2 * Math.sin(rad)).toFixed(1)}" stroke="var(--muted)" stroke-width="${major ? 2 : 1}"></line>`;
+    }
+    $('ticks').innerHTML = s;
+  })();
+
+  function durText(mins) {
+    const m = Math.max(0, Math.round(mins));
+    const h = Math.floor(m / 60), r = m % 60;
+    if (h && r) return `${bn(h)} ঘণ্টা ${bn(r)} মিনিট`;
+    if (h) return `${bn(h)} ঘণ্টা`;
+    return `${bn(r)} মিনিট`;
+  }
+
+  function renderToday() {
+    const n = nowJST();
+    const L = location();
+    const isToday = !sel || (sel.y === n.y && sel.m === n.m && sel.d === n.d);
+    const D = isToday ? { y: n.y, m: n.m, d: n.d } : { y: sel.y, m: sel.m, d: sel.d };
+    const dwd = weekday(D.y, D.m, D.d);
+    const t = dayTimes(D.y, D.m, D.d);
+    const tm = addDays(D.y, D.m, D.d, 1);
+    const tomorrowFajr = dayTimes(tm.y, tm.m, tm.d).fajr;
+    const isFri = dwd === 5;
+
+    $('gdate').textContent = `${BN_DAYS[n.wd]}, ${bn(n.d)} ${BN_MONTHS[n.m - 1]} ${bn(n.y)}`;
+    const h = hijri(n.y, n.m, n.d);
+    $('hdate').textContent = h ? `${h.day} ${h.month} ${h.year} হিজরি` : '';
+    const place = `${L.name}${L.ja ? ' ' + L.ja : ''}`;
+    $('todayTitle').textContent = isToday ? `আজ · ${place}` : `${BN_DAYS[dwd]}, ${bn(D.d)} ${BN_MONTHS[D.m - 1]} ${bn(D.y)} · ${place}`;
+    $('pick').value = `${D.y}-${pad(D.m)}-${pad(D.d)}`;
+    $('backToday').hidden = isToday;
+
+    // Which waqt is running now, and which prayer comes next.
+    const prayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    let current = null;
+    if (n.mins < t.fajr || n.mins >= t.isha) current = 'isha';
+    else if (n.mins < t.sunrise) current = 'fajr';
+    else if (n.mins >= t.dhuhr && n.mins < t.asr) current = 'dhuhr';
+    else if (n.mins >= t.asr && n.mins < t.maghrib) current = 'asr';
+    else if (n.mins >= t.maghrib && n.mins < t.isha) current = 'maghrib';
+    let next = prayers.find(p => t[p] > n.mins) || null;
+    const nextAt = next ? t[next] : tomorrowFajr + 1440;
+    const nextName = next ? (next === 'dhuhr' && isFri ? 'যোহর / জুমা' : NAMES[next]) : 'ফজর (আগামীকাল)';
+
+    let line = `পরবর্তী: ${nextName} ${hm(nextAt)} · ${durText(nextAt - n.mins)} বাকি`;
+    if (current === 'fajr') line = `ফজরের ওয়াক্ত শেষ হতে ${durText(t.sunrise - n.mins)} বাকি (সূর্যোদয় ${hm(t.sunrise)})`;
+    if (!isToday) {
+      current = null;
+      next = null;
+      const hs = hijri(D.y, D.m, D.d);
+      line = (hs ? `${hs.day} ${hs.month} ${hs.year} হিজরি · ` : '') + 'বাছাই করা তারিখের সময়';
+    }
+    $('nextLine').textContent = line;
+
+    const ends = {
+      fajr: `শেষ ${hm(t.sunrise)}`,
+      sunrise: 'ফজরের ওয়াক্ত শেষ',
+      dhuhr: `শেষ ${hm(t.asr)}`,
+      asr: `শেষ ${hm(t.maghrib)} (সূর্যাস্ত)`,
+      maghrib: `শেষ ${hm(t.isha)}`,
+      isha: `শেষ পরদিন ফজরের আগে (${hm(tomorrowFajr)})`,
+    };
+    const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    $('tiles').innerHTML = order.map(k => {
+      const cls = ['tile'];
+      if (k === 'sunrise') cls.push('is-sun');
+      if (k === next) cls.push('is-next');
+      let label = NAMES[k];
+      if (k === 'dhuhr' && isFri) label = 'যোহর / জুমা';
+      if (k === 'asr') label += state.asr === 'hanafi' ? ' (হানাফী)' : '';
+      let badge = '';
+      if (k === next) badge = '<span class="badge">পরবর্তী</span>';
+      else if (k === current && !(current === 'isha' && n.mins < t.fajr)) badge = '<span class="badge now">চলছে</span>';
+      return `<li class="${cls.join(' ')}"><span class="label">${label}</span><span class="time">${hm(t[k])}</span><span class="sub">${ends[k]}</span>${badge}</li>`;
+    }).join('');
+
+    const q = PT.qibla(L.lat, L.lng);
+    $('needle').setAttribute('transform', `rotate(${q.toFixed(1)} 100 100)`);
+    $('qiblaDeg').textContent = `${q.toFixed(0)}°`;
+    $('qiblaText').innerHTML = `উত্তর থেকে ঘড়ির কাঁটার দিকে <strong>${bn(q.toFixed(0))}°</strong>, অর্থাৎ <strong>${DIRS[Math.round(q / 22.5) % 16]}</strong> দিকে। ফোনের কম্পাস অ্যাপে এই ডিগ্রির দিকে মুখ করে দাঁড়ান।`;
+  }
+
+  function renderMonth() {
+    const { y, m } = view;
+    const n = nowJST();
+    const L = location();
+    $('monthTitle').textContent = `${BN_MONTHS[m - 1]} ${bn(y)} · ${L.name}`;
+    const h1 = hijri(y, m, 1), h2 = hijri(y, m, daysIn(y, m));
+    $('monthSub').textContent = h1 && h2 ? (h1.month === h2.month ? `${h1.month} ${h1.year} হিজরি` : `${h1.month} ${h1.year === h2.year ? '' : h1.year + ' '}– ${h2.month} ${h2.year} হিজরি`) : '';
+    $('asrHead').textContent = state.asr === 'hanafi' ? 'আসর (হানাফী)' : 'আসর';
+
+    let html = '';
+    for (let d = 1; d <= daysIn(y, m); d++) {
+      const t = dayTimes(y, m, d);
+      const wd = weekday(y, m, d);
+      const h = hijri(y, m, d);
+      const isToday = y === n.y && m === n.m && d === n.d;
+      const isSel = !!sel && !isToday && sel.y === y && sel.m === m && sel.d === d;
+      const cls = [wd === 5 ? 'fri' : '', isToday ? 'is-today' : '', isSel ? 'is-sel' : ''].filter(Boolean).join(' ');
+      const showMonth = h && (d === 1 || h.day === '১' || h.day === '1');
+      const hj = h ? (showMonth ? `${h.day} ${h.month}` : h.day) : '';
+      html += `<tr data-d="${d}"${cls ? ` class="${cls}"` : ''}${isToday ? ' aria-current="date"' : ''}>`
+        + `<td class="num">${pad(d)}</td>`
+        + `<td class="wd">${BN_DAYS_SHORT[wd]}<span class="ja">${JA_DAYS[wd]}</span></td>`
+        + `<td class="hj">${hj}</td>`
+        + `<td class="t">${hm(t.fajr)}</td>`
+        + `<td class="t sun">${hm(t.sunrise)}</td>`
+        + `<td class="t">${wd === 5 ? '<span class="tag">জুমা</span>' : ''}${hm(t.dhuhr)}</td>`
+        + `<td class="t">${hm(t.asr)}</td>`
+        + `<td class="t">${hm(t.maghrib)}</td>`
+        + `<td class="t">${hm(t.isha)}</td>`
+        + `</tr>`;
+    }
+    $('rows').innerHTML = html;
+  }
+
+  function renderAll() { renderToday(); renderMonth(); }
+  renderAll();
+
+  let lastDay = nowJST().d;
+  setInterval(() => {
+    const n = nowJST();
+    if (n.d !== lastDay) { lastDay = n.d; renderAll(); } else { renderToday(); }
+  }, 20000);
+})();
+</script>
+</body>
+</html>
