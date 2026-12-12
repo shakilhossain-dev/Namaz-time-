@@ -294,6 +294,25 @@ tbody tr { cursor: pointer; }
 tbody tr:hover td { background: var(--accent-soft); }
 tr.is-sel td { background: var(--accent-soft); font-weight: 600; }
 tr.is-sel td:first-child { box-shadow: inset 4px 0 0 var(--fri-ink); }
+/* Live compass */
+.live-btn {
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+.live-btn.on { background: var(--bg); color: var(--ink); border-color: var(--line); }
+.qibla .live-status { color: var(--ink); font-weight: 600; font-size: 1rem; }
+.qibla .live-status.ok { color: var(--accent); }
+.qibla .live-tip { font-size: .82rem; }
+.qibla svg #phoneMark { display: none; }
+.qibla svg.live #phoneMark { display: inline; }
+.qibla svg.aligned #ring { stroke: var(--accent); stroke-width: 5; }
 </style>
 </head>
 <body>
@@ -359,7 +378,8 @@ tr.is-sel td:first-child { box-shadow: inset 4px 0 0 var(--fri-ink); }
       <h2 id="qiblaTitle">কিবলার দিক</h2>
       <svg viewBox="0 0 200 200" role="img" aria-labelledby="qiblaDesc">
         <desc id="qiblaDesc">কম্পাস, কাঁটা কিবলার দিক দেখাচ্ছে</desc>
-        <circle cx="100" cy="100" r="86" fill="var(--bg)" stroke="var(--line)" stroke-width="2"></circle>
+        <circle id="ring" cx="100" cy="100" r="86" fill="var(--bg)" stroke="var(--line)" stroke-width="2"></circle>
+        <g id="dial">
         <g id="ticks"></g>
         <text x="100" y="34" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)" font-family="var(--f-body)">উ</text>
         <text x="171" y="105" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="var(--f-body)">পূ</text>
@@ -369,10 +389,15 @@ tr.is-sel td:first-child { box-shadow: inset 4px 0 0 var(--fri-ink); }
           <line x1="100" y1="100" x2="100" y2="30" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"></line>
           <rect x="92" y="18" width="16" height="16" rx="2" fill="var(--ink)" stroke="var(--fri-ink)" stroke-width="2"></rect>
         </g>
+        </g>
+        <path id="phoneMark" d="M100 3 L92 15 L108 15 Z" fill="var(--accent)"></path>
         <circle cx="100" cy="100" r="6" fill="var(--accent)"></circle>
       </svg>
       <p class="deg" id="qiblaDeg">—</p>
       <p id="qiblaText"></p>
+      <button type="button" id="liveBtn" class="live-btn">লাইভ কম্পাস চালু করুন</button>
+      <p id="liveStatus" class="live-status" aria-live="polite" hidden></p>
+      <p id="liveTip" class="live-tip" hidden>ফোন সমান করে ধরুন। ভুল দেখালে ফোনটি বাতাসে কয়েকবার ৮-এর মতো ঘোরান। চুম্বকযুক্ত কভার, লোহার টেবিল বা ফ্রিজ থেকে দূরে থাকুন।</p>
     </section>
   </div>
 
@@ -590,6 +615,7 @@ if (typeof module !== 'undefined') module.exports = PT;
 
   const today0 = nowJST();
   let sel = null; // chosen date {y, m, d}; null means today
+  let qiblaNow = 0;
   // Late in the month the coming month is the useful one.
   let view = today0.d >= 25 ? addDays(today0.y, today0.m, 1, 31) : { y: today0.y, m: today0.m };
   view = { y: view.y, m: view.m };
@@ -729,9 +755,10 @@ if (typeof module !== 'undefined') module.exports = PT;
     }).join('');
 
     const q = PT.qibla(L.lat, L.lng);
+    qiblaNow = q;
     $('needle').setAttribute('transform', `rotate(${q.toFixed(1)} 100 100)`);
     $('qiblaDeg').textContent = `${q.toFixed(0)}°`;
-    $('qiblaText').innerHTML = `উত্তর থেকে ঘড়ির কাঁটার দিকে <strong>${bn(q.toFixed(0))}°</strong>, অর্থাৎ <strong>${DIRS[Math.round(q / 22.5) % 16]}</strong> দিকে। ফোনের কম্পাস অ্যাপে এই ডিগ্রির দিকে মুখ করে দাঁড়ান।`;
+    $('qiblaText').innerHTML = `উত্তর থেকে ঘড়ির কাঁটার দিকে <strong>${bn(q.toFixed(0))}°</strong>, অর্থাৎ <strong>${DIRS[Math.round(q / 22.5) % 16]}</strong> দিকে। ফোনে নিচের বোতাম চেপে লাইভ কম্পাস চালু করুন, অথবা কম্পাস অ্যাপে এই ডিগ্রির দিকে মুখ করুন।`;
   }
 
   function renderMonth() {
@@ -767,6 +794,97 @@ if (typeof module !== 'undefined') module.exports = PT;
     }
     $('rows').innerHTML = html;
   }
+
+  // Live qibla compass from the phone's orientation sensor
+  const svg = document.querySelector('.qibla svg');
+  let live = false, gotReading = false, sx = 0, sy = 0, rafPending = false, wasAligned = false, noDataTimer = null;
+  // Magnetic declination in Japan, degrees west (GSI 2020.0 approximate formula)
+  function declWest(lat, lng) {
+    const a = lat - 37, b = lng - 138;
+    return (460.585 + 19.003 * a - 6.265 * b + 0.024 * a * a + 0.002 * a * b - 0.006 * b * b) / 60;
+  }
+  function screenAngle() {
+    const o = screen.orientation;
+    if (o && typeof o.angle === 'number') return o.angle;
+    return typeof window.orientation === 'number' ? window.orientation : 0;
+  }
+  function onOrient(e) {
+    let mag = null;
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) mag = e.webkitCompassHeading; // iPhone
+    else if ((e.absolute || e.type === 'deviceorientationabsolute') && typeof e.alpha === 'number') mag = 360 - e.alpha; // Android
+    if (mag === null) return;
+    gotReading = true;
+    const L = location();
+    const h = (((mag - declWest(L.lat, L.lng)) % 360) + 360) % 360; // true north
+    const r = h * Math.PI / 180;
+    sx = sx * 0.75 + Math.cos(r) * 0.25;
+    sy = sy * 0.75 + Math.sin(r) * 0.25;
+    if (!rafPending) { rafPending = true; requestAnimationFrame(drawLive); }
+  }
+  function drawLive() {
+    rafPending = false;
+    if (!live) return;
+    const st = $('liveStatus');
+    if (Math.abs(screenAngle()) % 180 === 90) {
+      st.textContent = 'ফোনটি খাড়া (portrait) করে ধরুন';
+      st.classList.remove('ok');
+      return;
+    }
+    const h = ((Math.atan2(sy, sx) * 180 / Math.PI) + 360) % 360;
+    $('dial').setAttribute('transform', `rotate(${(-h).toFixed(1)} 100 100)`);
+    const diff = ((qiblaNow - h + 540) % 360) - 180; // positive: turn right
+    const aligned = Math.abs(diff) <= 5;
+    svg.classList.toggle('aligned', aligned);
+    st.classList.toggle('ok', aligned);
+    st.textContent = aligned
+      ? '✓ আপনি কিবলার দিকে মুখ করে আছেন'
+      : `আরও ${bn(Math.round(Math.abs(diff)))}° ${diff > 0 ? 'ডানে' : 'বাঁয়ে'} ঘুরুন`;
+    if (aligned && !wasAligned) { try { if (navigator.vibrate) navigator.vibrate(80); } catch (err) { /* no vibration */ } }
+    wasAligned = aligned;
+  }
+  async function startLive() {
+    const st = $('liveStatus');
+    st.hidden = false;
+    st.classList.remove('ok');
+    if (!window.isSecureContext || !('DeviceOrientationEvent' in window)) {
+      st.textContent = 'এই ব্রাউজারে কম্পাস চালু করা যায় না। ফোনের Chrome বা Safari-তে খুলে চেষ্টা করুন।';
+      return;
+    }
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') { st.textContent = 'কম্পাসের অনুমতি দেওয়া হয়নি। আবার বোতাম চেপে "Allow" দিন।'; return; }
+      }
+    } catch (err) {
+      st.textContent = 'কম্পাসের অনুমতি পাওয়া যায়নি। পেজটি আবার খুলে বোতাম চাপুন।';
+      return;
+    }
+    live = true; gotReading = false; sx = 0; sy = 0; wasAligned = false;
+    if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', onOrient);
+    else window.addEventListener('deviceorientation', onOrient);
+    svg.classList.add('live');
+    $('liveBtn').textContent = 'কম্পাস বন্ধ করুন';
+    $('liveBtn').classList.add('on');
+    $('liveTip').hidden = false;
+    st.textContent = 'ফোনটি সমান করে হাতের তালুতে ধরুন…';
+    clearTimeout(noDataTimer);
+    noDataTimer = setTimeout(() => {
+      if (live && !gotReading) st.textContent = 'কম্পাস সেন্সর থেকে তথ্য আসছে না। কম্পিউটারে এটি কাজ করে না, ফোনে খুলে চেষ্টা করুন।';
+    }, 3000);
+  }
+  function stopLive() {
+    live = false;
+    window.removeEventListener('deviceorientationabsolute', onOrient);
+    window.removeEventListener('deviceorientation', onOrient);
+    clearTimeout(noDataTimer);
+    svg.classList.remove('live', 'aligned');
+    $('dial').removeAttribute('transform');
+    $('liveBtn').textContent = 'লাইভ কম্পাস চালু করুন';
+    $('liveBtn').classList.remove('on');
+    $('liveStatus').hidden = true;
+    $('liveTip').hidden = true;
+  }
+  $('liveBtn').addEventListener('click', () => { if (live) stopLive(); else startLive(); });
 
   function renderAll() { renderToday(); renderMonth(); }
   renderAll();
